@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Reveal, Words, Tilt, HeroMedia, Promo } from './motion.jsx';
 import { Home, ShoppingBag, Info, Search, ArrowLeft, ArrowRight, Plus, Minus, Trash2, X, Check, MessageCircle, Truck, Bike, Store, ShieldCheck, Award, Zap, MapPin, Phone, Clock } from 'lucide-react';
 
 // ============================================================================
@@ -91,14 +93,16 @@ const GRID = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5';
 
 function Img({ src, ...rest }) {
   const [bad, setBad] = useState(false);
-  useEffect(() => setBad(false), [src]);
+  const [ld, setLd] = useState(false);
+  useEffect(() => { setBad(false); setLd(false); }, [src]);
   const id = (src.match(/photo-([^?]+)/) || [])[1];
-  return <img {...rest} src={bad && id ? `/images/${id}.svg` : src} onError={() => setBad(true)} />;
+  return <img {...rest} className={`${rest.className || ''} ${ld ? 'maas-in' : 'maas-skel'}`} src={bad && id ? `/images/${id}.svg` : src} onLoad={() => setLd(true)} onError={() => setBad(true)} />;
 }
 
-function Card({ p, open, add }) {
+function Card({ p, open, add, idx = 0 }) {
+  const [done, setDone] = useState(false);
   return (
-    <div onClick={() => open(p)} className="group flex flex-col rounded-[22px] overflow-hidden border cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-[#FF922B]/60" style={C}>
+    <Tilt idx={idx} onClick={() => open(p)} className="group flex flex-col rounded-[22px] overflow-hidden border cursor-pointer transition-colors duration-300 hover:border-[#FF922B]/60" style={C}>
       <div className="aspect-[4/3.6] overflow-hidden" style={{ backgroundColor: T.sec }}>
         <Img src={im(p.i[0])} alt={p.n} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
       </div>
@@ -106,21 +110,22 @@ function Card({ p, open, add }) {
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: T.ac }}>{p.b}</p>
           <h3 className="text-sm sm:text-[15px] font-bold text-white line-clamp-1 mt-0.5">{p.n}</h3>
-          <p className="text-[10px] mt-1" style={{ color: T.mu }}>3 variants available</p>
+          <p className="text-[10px] mt-1 md:opacity-0 md:translate-y-1 md:group-hover:opacity-100 md:group-hover:translate-y-0 transition duration-300" style={{ color: T.mu }}>3 variants available</p>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-base font-black text-white">From ${p.p}</span>
-          <button type="button" aria-label={`Add ${p.n} to cart`} onClick={(e) => { e.stopPropagation(); add(p, p.z[0], 1, p.variants[0]); }} className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 hover:brightness-110" style={B}>
-            <Plus size={18} strokeWidth={2.5} />
-          </button>
+          <motion.button whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.1 }} type="button" aria-label={`Add ${p.n} to cart`} onClick={(e) => { e.stopPropagation(); add(p, p.z[0], 1, p.variants[0]); setDone(true); setTimeout(() => setDone(false), 1100); }} className="w-9 h-9 rounded-full flex items-center justify-center" style={B}>
+            <AnimatePresence mode="wait" initial={false}><motion.span key={done ? 'ok' : 'add'} className="flex" initial={{ scale: 0.3, rotate: -90, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ duration: 0.18 }}>{done ? <Check size={18} strokeWidth={3} /> : <Plus size={18} strokeWidth={2.5} />}</motion.span></AnimatePresence>
+          </motion.button>
         </div>
       </div>
-    </div>
+    </Tilt>
   );
 }
 
 export default function App() {
   const [page, setPage] = useState('home');
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [page]);
   const [sel, setSel] = useState(P[0]);
   const [img, setImg] = useState(0);
   const [size, setSize] = useState('');
@@ -198,38 +203,41 @@ export default function App() {
     <button type="button" onClick={() => setPage(to)} className={`text-xs font-bold flex items-center gap-1 ${cls}`} style={{ color: T.ac }}>{label} <ArrowRight size={13} /></button>
   );
   const row = (t, to, l) => (
-    <section className="px-4 sm:px-0">
+    <Reveal className="px-4 sm:px-0">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg sm:text-xl font-extrabold text-white">{t}</h2>
         {to && link(to === 'menu' && t === 'Shop by Brand' ? 'See All' : 'Our Sneakers', 'menu')}
       </div>
       {l}
-    </section>
+    </Reveal>
   );
-  const cards = (l) => <div className={GRID}>{l.map((p) => <Card key={p.id} p={p} open={open} add={add} />)}</div>;
+  const cards = (l) => <div className={GRID}>{l.map((p, n) => <Card key={p.id} idx={n} p={p} open={open} add={add} />)}</div>;
 
   const slide = HERO[hero];
   const home = (
     <div className="space-y-10 pb-8">
       <section className="relative rounded-[28px] overflow-hidden border mx-4 sm:mx-0" style={C}>
+        <span className="maas-blob" style={{ background: T.ac, top: '-25%', left: '-10%' }} aria-hidden="true" />
+        <span className="maas-blob" style={{ background: '#ffffff', bottom: '-35%', right: '5%', opacity: 0.08, animationDelay: '-6s' }} aria-hidden="true" />
         <div className="grid grid-cols-1 md:grid-cols-12 items-center min-h-[410px] md:min-h-[470px]">
           <div className="md:col-span-6 p-6 sm:p-10 md:p-12 z-10">
-            <h1 className="text-3xl sm:text-5xl font-black text-white leading-[1.08]">{slide[0]} <span className="block" style={{ color: T.ac }}>For a Better You</span></h1>
+            <h1 className="text-3xl sm:text-5xl font-black text-white leading-[1.08]"><Words key={hero} text={slide[0]} /><span className="block" style={{ color: T.ac }}><Words key={'b' + hero} text="For a Better You" delay={0.35} /></span><motion.span className="block h-[3px] rounded-full mt-3 origin-left" style={{ backgroundColor: T.ac, boxShadow: `0 0 14px ${T.ac}` }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1, delay: 0.9, ease: [0.22, 1, 0.36, 1] }} /></h1>
             <p className="text-sm sm:text-base mt-3 mb-7 max-w-md" style={{ color: T.mu }}>Step in Style, Walk with Confidence.</p>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => setPage('menu')} className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-black shadow-lg active:scale-95 hover:brightness-110" style={B}>Shop Now <ArrowRight size={16} /></button>
-              <button type="button" onClick={() => open(P[slide[1]])} className="px-5 py-3.5 rounded-full text-sm font-bold border text-white hover:bg-white/5" style={{ borderColor: T.bd }}>View Drop</button>
+              <motion.button whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }} type="button" onClick={() => setPage('menu')} className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-black shadow-lg" style={B}>Shop Now <ArrowRight size={16} /></motion.button>
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} type="button" onClick={() => open(P[slide[1]])} className="px-5 py-3.5 rounded-full text-sm font-bold border text-white hover:bg-white/5" style={{ borderColor: T.bd }}>View Drop</motion.button>
             </div>
             <div className="flex items-center gap-2 mt-8">
               {HERO.map((_, i) => <button key={i} type="button" aria-label={`Slide ${i + 1}`} onClick={() => setHero(i)} className="h-1.5 rounded-full transition-all duration-300" style={{ width: i === hero ? 28 : 8, backgroundColor: i === hero ? T.ac : '#303030' }} />)}
             </div>
           </div>
           <div className="md:col-span-6 relative h-64 sm:h-80 md:h-full w-full overflow-hidden">
-            <Img key={hero} src={im(P[slide[1]].i[0], 1200)} alt={slide[0]} className="w-full h-full object-cover" />
+            <HeroMedia k={hero}><Img src={im(P[slide[1]].i[0], 1200)} alt={slide[0]} className="w-full h-full object-cover" /></HeroMedia>
             <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#171717] via-[#171717]/35 to-transparent" />
           </div>
         </div>
       </section>
+      <Promo accent={T.ac} go={() => setPage('menu')} />
       {row('Shop by Brand', 'menu', (
         <div className="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar">
           {BRANDS.map((b) => <button key={b} type="button" onClick={() => { setBrand(b); setPage('menu'); }} className="flex-shrink-0 px-6 py-3 rounded-2xl border text-sm font-extrabold text-white hover:border-[#FF922B]" style={C}>{b}</button>)}
@@ -424,15 +432,15 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Search products" onClick={() => setPage('menu')} className="w-9 h-9 rounded-full flex items-center justify-center border text-white hover:border-[#FF922B]" style={C}><Search size={17} /></button>
             <button type="button" aria-label="Open cart" onClick={() => setDrawer(true)} className="relative w-9 h-9 rounded-full flex items-center justify-center border text-white hover:border-[#FF922B]" style={C}>
-              <ShoppingBag size={17} />
-              {count > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center" style={B}>{count}</span>}
+              <motion.span key={count} className="flex" animate={{ scale: [1, 1.35, 1], rotate: [0, -14, 10, 0] }} transition={{ duration: 0.5 }}><ShoppingBag size={17} /></motion.span>
+              {count > 0 && <motion.span key={'b' + count} initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center" style={B}>{count}</motion.span>}
             </button>
           </div>
         </div>
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto sm:px-6 pt-5 pb-24 md:pb-12">
-        {{ home, menu, about, product, checkout, confirm }[page]}
+        <motion.div key={page} initial={{ opacity: 0, y: 18, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>{{ home, menu, about, product, checkout, confirm }[page]}</motion.div>
       </main>
 
       <footer className="border-t pt-8 pb-28 md:pb-8 px-4 sm:px-6" style={{ backgroundColor: '#060606', borderColor: T.bd }}>
@@ -456,10 +464,10 @@ export default function App() {
         <svg width="28" height="28" viewBox="0 0 32 32" fill="#fff" aria-hidden="true"><path fillRule="evenodd" d="M26.57 5.36C23.89 2.67 20.32 1.19 16.52 1.19C8.73 1.19 2.39 7.53 2.39 15.32C2.39 17.81 3.04 20.24 4.27 22.38L2.27 29.68L9.74 27.72C11.8 28.84 14.13 29.44 16.51 29.45H16.52C24.31 29.45 30.65 23.11 30.65 15.32C30.65 11.54 29.25 8.05 26.57 5.36ZM16.52 27.07C14.39 27.07 12.31 26.5 10.49 25.42L10.06 25.16L5.63 26.32L6.81 22L6.53 21.55C5.34 19.66 4.71 17.52 4.71 15.32C4.71 8.81 10.01 3.51 16.52 3.51C19.68 3.51 22.64 4.74 24.88 6.98C27.12 9.22 28.34 12.18 28.34 15.33C28.33 21.84 23.03 27.07 16.52 27.07ZM22.99 18.29C22.64 18.11 20.9 17.26 20.57 17.14C20.25 17.02 20.01 16.96 19.77 17.32C19.53 17.67 18.85 18.47 18.64 18.71C18.43 18.95 18.22 18.98 17.87 18.8C17.51 18.62 16.36 18.25 15 17.03C13.94 16.08 13.22 14.91 13.01 14.55C12.8 14.19 12.99 14 13.17 13.82C13.33 13.66 13.53 13.4 13.7 13.19C13.88 12.98 13.94 12.83 14.06 12.6C14.18 12.36 14.12 12.15 14.03 11.97C13.94 11.79 13.23 10.05 12.93 9.34C12.64 8.65 12.35 8.74 12.14 8.73C11.93 8.72 11.69 8.72 11.46 8.72C11.22 8.72 10.83 8.81 10.5 9.16C10.18 9.52 9.26 10.37 9.26 12.11C9.26 13.85 10.53 15.53 10.71 15.77C10.89 16.01 13.21 19.58 16.77 21.12C17.62 21.49 18.28 21.71 18.79 21.87C19.64 22.14 20.42 22.1 21.03 22.01C21.71 21.91 23.13 21.15 23.43 20.32C23.73 19.49 23.73 18.78 23.64 18.63C23.55 18.48 23.34 18.47 22.99 18.29Z" /></svg>
       </a>
 
-      {drawer && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+      <AnimatePresence>{drawer && (
+        <motion.div key="drawer" className="fixed inset-0 z-50 flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div onClick={() => setDrawer(false)} className="fixed inset-0 bg-black/70 backdrop-blur-sm" />
-          <div className="relative w-[92%] sm:w-[400px] h-full flex flex-col border-l shadow-2xl" style={{ backgroundColor: T.bg, borderColor: T.bd }}>
+          <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 32, stiffness: 320 }} className="relative w-[92%] sm:w-[400px] h-full flex flex-col border-l shadow-2xl" style={{ backgroundColor: T.bg, borderColor: T.bd }}>
             <div className="p-5 flex items-center justify-between border-b" style={{ borderColor: T.bd }}>
               <h2 className="text-lg font-black text-white">Your Cart ({count})</h2>
               <button type="button" aria-label="Close cart" onClick={() => setDrawer(false)} className="text-white"><X size={20} /></button>
@@ -475,7 +483,7 @@ export default function App() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 px-2 py-0.5 rounded-full" style={{ backgroundColor: T.sec }}>
                         <button type="button" aria-label="Less" onClick={() => bump(i.key, -1)} className="text-white"><Minus size={12} /></button>
-                        <span className="text-xs font-bold text-white">{i.n}</span>
+                        <motion.span key={i.n} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.2 }} className="text-xs font-bold text-white inline-block">{i.n}</motion.span>
                         <button type="button" aria-label="More" onClick={() => bump(i.key, 1)} className="text-white"><Plus size={12} /></button>
                       </div>
                       <span className="text-sm font-black" style={{ color: T.ac }}>${(i.p.p * i.n).toFixed(2)}</span>
@@ -490,9 +498,9 @@ export default function App() {
                 <button type="button" onClick={() => { setDrawer(false); setPage('checkout'); }} className="w-full py-3.5 rounded-full text-sm font-black" style={B}>Proceed to Checkout</button>
               </div>
             )}
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 }
